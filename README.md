@@ -64,3 +64,10 @@ Run from the root with Node.js and npm. The tests start a temporary loopback ser
 In PowerShell, set `$env:BROWSER = "webkit"` or `$env:BROWSER = "firefox"` to test another engine.
 Remove the variable to use Chromium. The tests check key interactions, layout, unexpected network calls and axe results.
 Entries in review need human inspection. Automated checks cannot certify accessibility.
+
+## Theme and scope
+
+Light mode is the default even on devices configured for dark mode. The theme button saves a per-origin preference where local storage is available.
+The public demo is deliberately disconnected. Its execution data must not be mixed with real checks.
+The [Management API v3](https://healthchecks.io/docs/api/) read-only key permits listing checks, check details, state changes and badges.
+State changes are not a run history. The [Healthchecks documentation](https://healthchecks.io/docs/) is the reference for schedules, teams, signals and integrations.

@@ -23,13 +23,16 @@ async function run() {
   const browser = await engines[engine].launch();
   try {
     for (const width of [1440,390,320]) {
-      const p = await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+      const p = await browser.newPage({viewport:{width,height:900},colorScheme:'dark',reducedMotion:'reduce'});
       p.setDefaultTimeout(4000);
       const errors = [];
       p.on('pageerror',e=>errors.push(e.message));
       p.on('requestfailed',r=>errors.push(r.url()));
       p.on('request',r=>{if(new URL(r.url()).origin!==origin) errors.push(r.url())});
       await p.goto(origin);
+      const theme = () => p.locator('html').getAttribute('data-cat-theme');
+      assert.equal(await theme(),'light');
+      assert.equal(await p.locator('#theme').getAttribute('title'),'Dark mode');
       await p.evaluate(require('axe-core').source);
       async function scan(view) {
         const result = await p.evaluate(async () => {
@@ -64,12 +67,16 @@ async function run() {
       for (const page of ['activity','checks','overview']) {
         await p.click('nav a[href="#'+page+'"]');
         await p.waitForSelector('nav a[aria-current][href="#'+page+'"]');
-        await scan('light '+page);
+        await scan('dark '+page);
       }
       await p.fill('#query','invoice');
       assert.equal(await p.locator('.job').count(),1);
       await p.reload();
-      assert.equal(await p.locator('html').getAttribute('data-cat-theme'),'light');
+      assert.equal(await theme(),'dark');
+      assert.equal(await p.locator('#theme').getAttribute('title'),'Light mode');
+      await p.click('#theme');
+      await p.reload();
+      assert.equal(await theme(),'light');
       assert.deepEqual(errors,[]);
       await p.close();
     }

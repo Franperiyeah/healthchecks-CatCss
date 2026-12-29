@@ -180,12 +180,17 @@ $('reset').onclick = () => {
   filter = 'All';
   render();
 };
+function showThemeAction() {
+  const button = $('theme');
+  const dark = document.documentElement.dataset.catTheme === 'dark';
+  button.textContent = button.title = dark ? 'Light mode' : 'Dark mode';
+  button.dataset.icon = dark ? 'sun' : 'moon';
+  icon(button);
+}
 $('theme').onclick = () => {
   const root = document.documentElement.dataset;
   root.catTheme = root.catTheme === 'dark' ? 'light' : 'dark';
-  $('theme').textContent = root.catTheme === 'dark' ? 'Light mode' : 'Dark mode';
-  $('theme').dataset.icon = root.catTheme === 'dark' ? 'sun' : 'moon';
-  icon($('theme'));
+  showThemeAction();
   try { localStorage.setItem('pulse.theme',root.catTheme); } catch {}
 };
 
@@ -314,9 +319,7 @@ function icon(el) {
   if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin',`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[el.dataset.icon]}"/></svg>`);
 }
 document.querySelectorAll('[data-icon]').forEach(icon);
-try {
-  if (localStorage.getItem('pulse.theme') === 'light') $('theme').click();
-} catch {}
+showThemeAction();
 let simulated, original, recovered = false;
 function updateDemo(message) {
   $('notice').textContent = message;

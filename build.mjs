@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname } from 'node:path';
 
-const files = ['index.html','pulse.css','pulse.js','vendor/catcss.min.css','vendor/CatCSS-LICENSE','favicon.svg','preview.jpg'];
+const files = ['index.html','pulse.css','pulse.js','theme.js','vendor/catcss.min.css','vendor/CatCSS-LICENSE','favicon.svg','preview.jpg'];
 const host = process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL : process.env.VERCEL_URL;
 let html = readFileSync('index.html','utf8');
 if (host && /^[a-z0-9.-]+$/i.test(host)) {
