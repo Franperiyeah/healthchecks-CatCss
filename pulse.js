@@ -144,6 +144,10 @@ function render() {
     ring.style.setProperty('--share', (100*matches/scoped.length)+'%');
     ring.title = matches+' of '+scoped.length+' checks';
   }
+  renderRows();
+}
+function renderRows() {
+  const scoped = jobs.filter(j => !$('project').selectedIndex || j.project === $('project').value);
   const visible = scoped.filter(j => (filter === 'All' || j.status === filter) &&
     j.name.toLowerCase().includes($('query').value.trim().toLowerCase()));
   const rank = ['Down','Late','Up','Paused'];
@@ -168,7 +172,8 @@ for (const status of ['All','Up','Late','Down','Paused']) {
   button.onclick = () => { filter = status; $('query').value = ''; render(); };
   $('summary').append(button);
 }
-$('sort').onchange = $('query').oninput = $('project').onchange = render;
+$('sort').onchange = $('query').oninput = renderRows;
+$('project').onchange = render;
 $('reset').onclick = () => {
   $('project').selectedIndex = $('sort').selectedIndex = 0;
   $('query').value = '';
@@ -353,6 +358,7 @@ function navigate() {
   const tabs = ['overview','checks','incidents','activity'];
   page = tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
   $('heading').textContent = page[0].toUpperCase()+page.slice(1);
+  document.title = $('heading').textContent + ' · Pulse — Healthchecks.io concept';
   document.querySelectorAll('nav a').forEach(a => {
     if (a.hash === '#'+page) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
@@ -363,6 +369,10 @@ function navigate() {
   render();
   window.scrollTo(0,0);
 }
+document.querySelector('.skip').onclick = event => {
+  event.preventDefault();
+  $('heading').focus();
+};
 window.onhashchange = navigate;
 navigate();
 

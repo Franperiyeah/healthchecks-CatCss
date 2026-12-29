@@ -37,7 +37,7 @@ kbd {margin-left:auto;border:1px solid var(--edge);background:var(--panel);font:
 nav.cat-cluster {gap:26px;flex-wrap:nowrap}
 nav a {position:relative;display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted);padding:10px 0 13px}
 nav a[aria-current] {color:var(--ink)}
-nav a[aria-current]::after {content:"";position:absolute;bottom:-1px;width:100%;height:2px;background:currentColor}
+nav a[aria-current] {box-shadow:inset 0 -2px currentColor}
 #count,#total,.demo {font-size:12px;line-height:19px;border-radius:9px;padding:0 7px;background:var(--hover);color:var(--muted)}
 #count {color:var(--red)}
 main {padding:30px 0}
@@ -53,7 +53,7 @@ main {padding:30px 0}
 #summary button {position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:8px;border:0;background:none;padding:17px 22px}
 #summary button+button::before {content:"";height:54%;width:1px;position:absolute;left:0;background:var(--edge)}
 #summary button:hover {background:var(--hover)}
-#summary [aria-pressed=true]::after {content:"";position:absolute;inset:auto 20px -1px;height:2px;background:var(--tone,var(--ink))}
+#summary [aria-pressed=true] {box-shadow:inset 0 -2px var(--tone,var(--ink));border-radius:0}
 #summary .cat-stat-value {font-size:28px;line-height:1;letter-spacing:-1px}
 #summary .state {font-size:13px;color:var(--muted)}
 .ring {grid-area:1/2/3/3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;position:relative;color:var(--tone,var(--ink));background:conic-gradient(currentColor var(--share),var(--edge) 0)}
@@ -172,7 +172,6 @@ dialog h3 {font-size:17px}
   #simulate {font-size:12px;padding:6px 9px}
   #summary {margin:15px 0;grid-template-columns:1.28fr 1fr 1fr 1fr 1.17fr}
   #summary button {padding:12px 0;justify-items:center}
-  #summary [aria-pressed=true]::after {inset-inline:9px}
   #summary .state {font-size:11px}
   #summary .cat-stat-value {font-size:20px}
   #period button {padding:3px 7px}
@@ -205,4 +204,12 @@ dialog h3 {font-size:17px}
   button,nav a {transition:background-color .15s,color .15s}
   dialog[open] {animation:appear .18s ease-out}
   @keyframes appear {from {opacity:0;transform:translateY(6px)}}
+}
+.skip {position:fixed;top:8px;left:8px;z-index:5;transform:translateY(-160%);background:var(--panel);color:var(--ink);padding:10px 14px;border-radius:8px}
+.skip:focus {transform:none}
+#heading:focus {outline:none}
+@media (forced-colors:active) {
+  .bars i {border:1px solid CanvasText}
+  .bars .miss {border-style:dashed}
+  [aria-pressed=true],nav [aria-current] {outline:1px solid Highlight}
 }

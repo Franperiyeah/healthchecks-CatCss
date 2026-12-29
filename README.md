@@ -44,3 +44,23 @@ Each status ring shows the proportion of checks in the selected project, indepen
 The incident list shows consecutive failures ending with the most recent run.
 
 The green check symbol is a custom illustration for this independent demo. The sample includes a late ping within its grace period and explicit failures. It does not implement the full Healthchecks state machine.
+
+## Static preview
+
+Run `node build.mjs` from the repository root. Start with a clean dist directory.
+The build copies only the demo assets and bundled CatCSS license. No application server or runtime package installation is required.
+The Vercel configuration serves dist. Preview metadata uses Vercel's deployment host when available.
+The page requests no indexing and identifies itself as an independent demo. Anyone with access to the page can view its sample data.
+Do not add real credentials. The demo's Content Security Policy explicitly disables API requests.
+
+## Optional browser tests
+
+Run from the root with Node.js and npm. The tests start a temporary loopback server and use the deployment headers.
+
+    npm.cmd --prefix tests install
+    npm.cmd --prefix tests exec -- playwright install chromium firefox webkit
+    npm.cmd --prefix tests test
+
+In PowerShell, set `$env:BROWSER = "webkit"` or `$env:BROWSER = "firefox"` to test another engine.
+Remove the variable to use Chromium. The tests check key interactions, layout, unexpected network calls and axe results.
+Entries in review need human inspection. Automated checks cannot certify accessibility.
