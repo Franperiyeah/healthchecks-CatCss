@@ -3,40 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pulse · Check overview</title>
+  <title>Pulse · Atlas Cloud</title>
   <link rel="stylesheet" href="vendor/catcss.min.css">
   <link rel="stylesheet" href="pulse.css">
   <script defer src="pulse.js"></script>
 </head>
 <body>
-  <header><div class="cat-container cat-page-header">
-    <div class="cat-cluster"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#66e5b3"/><path d="M4 17h6l4-10 5 18 4-10h5" fill="none" stroke="#09261d" stroke-width="2.6" stroke-linejoin="round"/></svg>
-    <strong>Pulse</strong><span class="crumb">/</span> Atlas Cloud</div>
-    <div class="cat-cluster"><small>Demo data</small><button class="cat-btn" id="theme">Light mode</button></div>
-  </div></header>
-  <main class="cat-container">
-    <div class="cat-page-header">
-      <h1>Check overview</h1>
-      <select id="project" aria-label="Project"><option>All projects</option><option>Production</option><option>Infrastructure</option><option>Analytics</option></select>
+<div class="cat-dashboard">
+  <aside>
+    <div class="brand cat-cluster"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#61e2bb"/><path d="M5 19h6l4-11 5 20 4-13 2 4h5" fill="none" stroke="#09261d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/></svg>Pulse</div>
+    <small>Monitor</small>
+    <nav class="cat-sidebar" aria-label="Monitor">
+      <a href="#overview" data-icon="grid">Overview</a>
+      <a href="#checks" data-icon="pulse">Checks</a>
+      <a href="#incidents" data-icon="alert">Incidents <b id="count"></b></a>
+      <a href="#activity" data-icon="clock">Activity</a>
+    </nav>
+    <div class="bottom">
+      <button class="cat-btn" id="theme" data-icon="sun">Light mode</button>
+      <a href="https://catcss.org/">Built with <strong>CatCSS ↗</strong></a>
     </div>
-    <nav id="summary" class="cat-grid" aria-label="Filter by status"></nav>
-    <section aria-labelledby="heading">
+  </aside>
+  <div>
+    <header class="cat-page-header">
+      <div class="cat-cluster"><b class="avatar">A</b>Atlas Cloud <span>/</span> <span id="crumb"></span></div>
+      <div class="cat-cluster"><small>Demo data</small><button id="simulate" data-icon="play">Simulate failure</button></div>
+    </header>
+    <main>
       <div class="cat-page-header">
-        <h2 id="heading">Scheduled jobs <small id="total" aria-live="polite"></small></h2>
-        <input type="search" id="query" aria-label="Search checks" placeholder="Search checks…">
+        <h1 id="heading">Overview</h1>
+        <select id="project" aria-label="Project"><option>All projects</option><option>Production</option><option>Infrastructure</option><option>Analytics</option></select>
       </div>
-      <div class="cat-card" id="list">
-        <div class="line labels" aria-hidden="true"><span>Check</span><span>Status</span><span>Recent runs</span><span>Success</span><span>Last ping</span></div>
-        <div id="rows"></div>
-        <noscript>Enable JavaScript to display sample checks.</noscript>
+      <p role="status" id="notice"></p>
+      <div id="summary" class="cat-stats" role="group" aria-label="Filter checks by status"></div>
+      <div class="cat-grid" id="overview">
+        <section class="cat-card chart">
+          <div class="cat-page-header"><h2>Run duration</h2><select id="series" aria-label="Chart check"></select></div>
+          <div class="cat-page-header chart-tools">
+            <div><strong id="average"></strong> <small>average</small></div>
+            <div id="period" role="group" aria-label="Recent runs">
+              <button data-size="12">12</button><button data-size="24">24</button><button data-size="36" aria-pressed="true">36 runs</button>
+            </div>
+          </div>
+          <div id="plot" role="slider" tabindex="0" aria-label="Run history. Use arrows to explore, Enter for details" aria-valuemin="1"></div>
+          <div class="cat-page-header"><small id="start"></small><small class="key">Failed run</small><small>Latest run</small></div>
+        </section>
+        <section class="cat-card incidents">
+          <div class="cat-page-header"><h2>Open incidents</h2><a href="#incidents">View all ↗</a></div>
+          <div id="alerts"></div>
+        </section>
       </div>
-      <div class="cat-page-header legend"><span>Oldest → newest · Select a check to inspect runs</span><button id="reset">Reset filters</button></div>
-    </section>
-  </main>
-  <footer class="cat-container cat-page-header"><span>Independent Healthchecks concept · Simulated data</span><a href="https://catcss.org/">Built with CatCSS ↗</a></footer>
-  <dialog aria-labelledby="title">
-    <div class="cat-page-header"><h2 id="title"></h2><form method="dialog"><button class="cat-btn">Close</button></form></div>
-    <p id="subtitle"></p><h3>Recent activity</h3><ol class="cat-timeline" id="events"></ol>
-  </dialog>
+      <section id="checks">
+        <div class="cat-page-header">
+          <h2>Scheduled jobs <small id="total" aria-live="polite"></small></h2>
+          <input type="search" id="query" aria-label="Search checks" placeholder="Search checks…">
+        </div>
+        <div class="cat-card" id="list">
+          <div class="line labels" aria-hidden="true"><span>Check</span><span>Status</span><span>Last 36 runs</span><span>Success</span><span>Last ping</span></div>
+          <div id="rows"></div>
+        </div>
+        <div class="cat-page-header legend"><span>Oldest → newest · Select a check to inspect runs</span><button id="reset">Reset filters</button></div>
+      </section>
+      <section id="feed" class="cat-card"></section>
+      <footer>Independent Healthchecks concept · Simulated data</footer>
+    </main>
+  </div>
+</div>
+<dialog aria-labelledby="title">
+  <div class="cat-page-header"><h2 id="title"></h2><form method="dialog"><button class="cat-btn">Close</button></form></div>
+  <p id="subtitle"></p>
+  <div id="report" class="cat-card" aria-live="polite"></div>
+  <div class="cat-page-header"><h3>Run history</h3><button id="failOnly" aria-pressed="false">Failures only</button></div>
+  <ol id="events"></ol>
+</dialog>
 </body>
 </html>

@@ -22,23 +22,54 @@ function node(tag, label, cls) {
   if (cls) item.className = cls;
   return item;
 }
-function inspect(job) {
+function seconds(job, i) {
+  const x = i + jobs.indexOf(job) * 7;
+  return Math.round(18 + 5*Math.sin(x*0.67) + 3*Math.cos(x*1.73) + (x*17%11) + (job.errors.includes(i) ? 16 : 0));
+}
+function inspect(job, index = 0) {
+  const panel = document.querySelector('dialog');
   $('title').textContent = job.name;
-  $('subtitle').textContent = [job.project, cadence(job), job.status].join(' · ');
-  $('events').replaceChildren();
-  for (let i = 0; i < 36; i++) {
+  $('subtitle').textContent = [job.project,cadence(job),'Demo data'].join(' · ');
+  const only = $('failOnly');
+  only.setAttribute('aria-pressed','false');
+  only.disabled = !job.errors.length;
+  const items = [];
+  function selectRun(i) {
     const failed = job.errors.includes(i);
-    const line = node('li', '', failed ? 'Failed' : 'Healthy');
-    line.append(node('b', failed ? 'Run failed' : 'Run succeeded'), node('span', ago(job.age + i * job.interval)));
-    $('events').append(line);
+    const value = seconds(job,i);
+    const report = $('report');
+    report.className = 'cat-card '+(failed ? 'Failed' : 'Healthy');
+    report.replaceChildren(node('b',failed ? 'Run failed' : 'Run succeeded','state'),
+      node('strong',value+'s'),node('small','Duration · '+ago(job.age+i*job.interval)),
+      node('code',failed ? 'Exit 1 · '+(job === simulated && !i ? 'Simulated failure' : 'Task returned an error') : 'Exit 0 · Task completed'));
+    items.forEach((item,k) => item.firstChild.setAttribute('aria-pressed',String(i===k)));
   }
-  document.querySelector('dialog').showModal();
-  document.querySelector('dialog').scrollTop = 0;
+  $('events').replaceChildren();
+  for (let i=0;i<36;i++) {
+    const failed = job.errors.includes(i);
+    const li = node('li','',failed ? 'Failed' : 'Healthy');
+    const btn = node('button','','cat-page-header');
+    btn.append(node('span',failed ? 'Failed' : 'Succeeded','state'),node('span',seconds(job,i)+'s · '+ago(job.age+i*job.interval)));
+    btn.onclick = () => selectRun(i);
+    li.append(btn);
+    $('events').append(li);
+    items.push(li);
+  }
+  only.onclick = () => {
+    const active = only.getAttribute('aria-pressed') !== 'true';
+    only.setAttribute('aria-pressed',String(active));
+    items.forEach((li,i) => li.hidden = active && !job.errors.includes(i));
+    if (active && $('events').querySelector('[aria-pressed=true]').parentElement.hidden) selectRun(job.errors[0]);
+  };
+  selectRun(index);
+  panel.showModal();
+  panel.scrollTop = 0;
+  $('events').scrollTop = items[index].offsetTop;
 }
 function row(job) {
   const button = node('button', '', 'line job ' + job.status);
   const title = node('span',job.name,'name');
-  title.append(node('small',job.project + ' · ' + cadence(job)));
+  title.append(node('small',job.project + ' \u00b7 ' + cadence(job)));
   const history = node('span','','bars');
   history.setAttribute('aria-hidden','true');
   for (let i = 35; i >= 0; i--) {
@@ -53,6 +84,23 @@ function row(job) {
 }
 function render() {
   const scoped = jobs.filter(j => $('project').selectedIndex === 0 || j.project === $('project').value);
+  const failed = scoped.filter(j => j.status === 'Failed');
+  $('count').textContent = failed.length;
+  const previous = $('series').value;
+  $('series').replaceChildren(...scoped.map(j => new Option(j.name,j.name)));
+  if (scoped.some(j => j.name === previous)) $('series').value = previous;
+  chart();
+  $('alerts').replaceChildren(...failed.map(j => eventButton(j,0)));
+  if (!failed.length) $('alerts').append(node('p','No open incidents.','empty'));
+  const incidents = page === 'incidents';
+  $('feed').replaceChildren(node('h2',incidents ? 'Open incidents' : 'Latest 20 runs'));
+  if (incidents) {
+    if (!failed.length) $('feed').append(node('p','No open incidents.','empty'));
+    $('feed').append(...failed.map(j => eventButton(j,0)));
+  } else if (page === 'activity') {
+    const runs = scoped.flatMap(job => Array.from({length:36},(_,i) => ({job,i,age:job.age+i*job.interval})));
+    $('feed').append(...runs.sort((a,b) => a.age-b.age).slice(0,20).map(r => eventButton(r.job,r.i)));
+  }
   for (const button of $('summary').children) {
     const status = button.dataset.status;
     button.setAttribute('aria-pressed',String(status === filter));
@@ -65,10 +113,10 @@ function render() {
   if (!visible.length) $('rows').append(node('p','No checks match these filters.','empty'));
 }
 for (const status of ['All','Healthy','Failed','Paused']) {
-  const button = node('button','','cat-card ' + status);
+  const button = node('button','','cat-card cat-stat ' + status);
   button.dataset.status = status;
-  button.append(node('span',status === 'All' ? 'All checks' : status,'state'),node('strong',''));
-  button.onclick = () => { filter = status; render(); };
+  button.append(node('span',status === 'All' ? 'All checks' : status,'state'),node('strong','','cat-stat-value'));
+  button.onclick = () => { filter = status; $('query').value = ''; render(); };
   $('summary').append(button);
 }
 $('query').oninput = $('project').onchange = render;
@@ -82,5 +130,162 @@ $('theme').onclick = () => {
   const root = document.documentElement.dataset;
   root.catTheme = root.catTheme === 'dark' ? 'light' : 'dark';
   $('theme').textContent = root.catTheme === 'dark' ? 'Light mode' : 'Dark mode';
+  icon($('theme'));
+  try { localStorage.setItem('pulse.theme',root.catTheme); } catch {}
 };
-render();
+try {
+  if (localStorage.getItem('pulse.theme') === 'light') $('theme').click();
+} catch {}
+
+function eventButton(job, i) {
+  const failed = job.errors.includes(i);
+  const el = node('button','','event ' + (failed ? 'Failed' : 'Healthy'));
+  const title = node('span',job.name,'name');
+  title.append(node('small',job.project + ' · ' + (failed ? 'Run failed' : 'Run succeeded')));
+  el.append(title,node('small',ago(job.age+i*job.interval)));
+  el.onclick = () => inspect(job,i);
+  return el;
+}
+
+const plot = $('plot');
+let size = 36;
+let selected = size - 1;
+let series;
+let points = [];
+
+function preview(index) {
+  selected = Math.max(0, Math.min(size - 1, index));
+  const [x,y,value] = points[selected];
+  const i = size - 1 - selected;
+  const failed = series.errors.includes(i);
+  const label = [ago(series.age + i*series.interval),value+'s',failed ? 'Failed' : 'Succeeded'].join(' · ');
+  plot.setAttribute('aria-valuenow',selected+1);
+  plot.setAttribute('aria-valuetext',label);
+  $('hint').textContent = label;
+  $('hint').style.left = Math.max(0, Math.min(plot.clientWidth-$('hint').offsetWidth,x-$('hint').offsetWidth/2))+'px';
+  $('cursor').style.left = x+'px';
+  $('cursor').style.setProperty('--y',y+'px');
+  $('cursor').classList.toggle('Failed',failed);
+}
+
+function draw() {
+  const w = plot.clientWidth, h = plot.clientHeight;
+  if (!w || !h || !series) return;
+  const step = (w-20)/(size-1);
+  points = Array.from({length:size},(_,i) => {
+    const value = seconds(series,size-1-i);
+    return [10+i*step, h-9-value*(h-26)/60, value];
+  });
+  // Limit tangents at extrema so the curve never invents peaks.
+  const slopes = points.map(([,y],i) => {
+    const a = y-(points[i-1]?.[1] ?? y);
+    const b = (points[i+1]?.[1] ?? y)-y;
+    return a*b > 0 ? 2*a*b/(a+b) : 0;
+  });
+  let path = 'M10 '+points[0][1];
+  points.slice(1).forEach(([x,y],i) => {
+    path += ` C${x-step*2/3} ${points[i][1]+slopes[i]/3} ${x-step/3} ${y-slopes[i+1]/3} ${x} ${y}`;
+  });
+  const marks = points.map(([x,y],i) => {
+    if (!series.errors.includes(size-1-i)) return '';
+    return `<circle class="error-dot" cx="${x}" cy="${y}" r="4.25"/>`;
+  }).join('');
+  plot.innerHTML = `<svg aria-hidden="true" width="${w}" height="${h}">
+    <defs><linearGradient id="fade" x2="0" y2="1">
+      <stop stop-color="currentColor" stop-opacity=".29"/>
+      <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${[0,20,40,60].map(n => `<path d="M10 ${h-9-n*(h-26)/60}h${w-20}" stroke="var(--edge)" stroke-dasharray="3 5"/>`).join('')}
+    <path d="${path} L${w-10} ${h} H10 Z" fill="url(#fade)"/>
+    <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"/>
+    ${marks}</svg><span id="cursor"></span><span id="hint"></span>`;
+  preview(selected);
+}
+
+function chart() {
+  const job = jobs.find(j => j.name === $('series').value);
+  if (job !== series) selected = size-1;
+  series = job;
+  const values = Array.from({length:size},(_,i) => seconds(job,i));
+  $('average').textContent = (values.reduce((a,b) => a+b)/size).toFixed(1)+'s';
+  $('start').textContent = ago(job.age+(size-1)*job.interval);
+  plot.setAttribute('aria-valuemax',size);
+  draw();
+}
+new ResizeObserver(draw).observe(plot);
+for (const button of $('period').children) {
+  button.onclick = () => {
+    size = Number(button.dataset.size);
+    selected = size-1;
+    for (const other of $('period').children) other.setAttribute('aria-pressed',String(other === button));
+    chart();
+  };
+}
+function locate(e) {
+  preview(Math.round((e.clientX-plot.getBoundingClientRect().left-10)*(size-1)/(plot.clientWidth-20)));
+}
+plot.onpointermove = locate;
+plot.onclick = e => {
+  if (e.detail) locate(e);
+  inspect(series,size-1-selected);
+};
+plot.onkeydown = e => {
+  const keys = {ArrowLeft:selected-1, ArrowRight:selected+1, ArrowUp:selected+1, ArrowDown:selected-1, Home:0, End:size-1};
+  if (Object.hasOwn(keys,e.key)) preview(keys[e.key]);
+  else if (e.key === 'Enter' || e.key === ' ') inspect(series,size-1-selected);
+  else return;
+  e.preventDefault();
+};
+$('series').onchange = chart;
+const paths = {
+  grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  pulse:'M2 12h5l3-9 4 18 3-9h5',
+  alert:'M12 3 2 21h20Z M12 9v5m0 3v.2',
+  clock:'M12 2a10 10 0 1 0 .01 0 M12 6v6l4 2',
+  sun:'M12 7a5 5 0 1 0 .01 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+  play:'M6 4v16l13-8Z'
+};
+function icon(el) {
+  if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin',`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[el.dataset.icon]}"/></svg>`);
+}
+document.querySelectorAll('[data-icon]').forEach(icon);
+let simulated;
+$('simulate').onclick = () => {
+  if (simulated) {
+    simulated.errors.shift();
+    simulated.status = 'Healthy';
+    $('notice').textContent = simulated.name + ' · Simulation ended. Original data restored.';
+    simulated = null;
+  } else {
+    simulated = jobs.find(j => j.status === 'Healthy' && (!$('project').selectedIndex || j.project === $('project').value));
+    simulated.status = 'Failed';
+    simulated.errors.unshift(0);
+    $('notice').textContent = simulated.name + ' · Simulated failure in ' + simulated.project;
+    filter = 'All';
+    $('query').value = '';
+  }
+  $('simulate').textContent = simulated ? 'End simulation' : 'Simulate failure';
+  icon($('simulate'));
+  render();
+  if (simulated) {
+    $('series').value = simulated.name;
+    chart();
+  }
+};
+let page;
+function navigate() {
+  const tabs = ['overview','checks','incidents','activity'];
+  page = tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+  $('heading').textContent = $('crumb').textContent = page[0].toUpperCase()+page.slice(1);
+  document.querySelectorAll('nav a').forEach(a => {
+    if (a.hash === '#'+page) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
+  $('overview').hidden = page !== 'overview';
+  $('checks').hidden = $('summary').hidden = !tabs.slice(0,2).includes(page);
+  $('feed').hidden = !$('checks').hidden;
+  render();
+  window.scrollTo(0,0);
+}
+window.onhashchange = navigate;
+navigate();
