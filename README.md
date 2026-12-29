@@ -1,6 +1,21 @@
-# Pulse — a CatCSS dashboard for Healthchecks
+# Pulse by CatCSS
 
-Independent UI concept inspired by [Healthchecks](https://github.com/healthchecks/dashboard).
+A local heartbeat monitor and a separate interactive demo. Early prototype for a single developer.
+
+## Local workspace
+
+Use Node.js 26 with built-in SQLite. From the repository root run `node server.mjs`, then open http://127.0.0.1:4317/ . No npm install is required.
+
+Create a task, copy the PowerShell command into another terminal and send it after successful completion. POST to the same URL with /fail appended on explicit failure. Keep the URL private. Each signal restarts the interval. Until the first signal the interval starts at creation. A check turns Late at its deadline, Down after grace or immediately on failure, and Up on the next success.
+
+The workspace reads status every two seconds. Status is computed from stored timestamps when requested. Missed deadlines are not saved as events. The database in .pulse/pulse.sqlite persists across restarts. The UI shows the last 36 received signals per task. Storage is not pruned yet.
+
+Do not expose this service to a network. It binds to IPv4 loopback, has no accounts and trusts local processes. No background alerts, email, billing or production reliability guarantees. Do not rely on this prototype for critical jobs.
+
+## Public demo
+
+The static build excludes the local workspace, server and database. Open /index.html for the fictional dataset. This interface began as an independent exploration of the [Healthchecks dashboard](https://github.com/healthchecks/dashboard). No affiliation or API connection.
+
 Open index.html in a modern browser. No installation, build, account or API key required.
 
 The eight scheduled jobs, relative timestamps and last 36 results per job are fictional and static.
@@ -43,31 +58,5 @@ Use the arrow keys and Enter to open a result. Escape closes the dialog.
 Each status ring shows the proportion of checks in the selected project, independent of the job search.
 The incident list shows consecutive failures ending with the most recent run.
 
-The green check symbol is a custom illustration for this independent demo. The sample includes a late ping within its grace period and explicit failures. It does not implement the full Healthchecks state machine.
-
-## Static preview
-
-Run `node build.mjs` from the repository root. Start with a clean dist directory.
-The build copies only the demo assets and bundled CatCSS license. No application server or runtime package installation is required.
-The Vercel configuration serves dist. Preview metadata uses Vercel's deployment host when available.
-The page requests no indexing and identifies itself as an independent demo. Anyone with access to the page can view its sample data.
-Do not add real credentials. The demo's Content Security Policy explicitly disables API requests.
-
-## Optional browser tests
-
-Run from the root with Node.js and npm. The tests start a temporary loopback server and use the deployment headers.
-
-    npm.cmd --prefix tests install
-    npm.cmd --prefix tests exec -- playwright install chromium firefox webkit
-    npm.cmd --prefix tests test
-
-In PowerShell, set `$env:BROWSER = "webkit"` or `$env:BROWSER = "firefox"` to test another engine.
-Remove the variable to use Chromium. The tests check key interactions, layout, unexpected network calls and axe results.
-Entries in review need human inspection. Automated checks cannot certify accessibility.
-
-## Theme and scope
-
-Light mode is the default even on devices configured for dark mode. The theme button saves a per-origin preference where local storage is available.
-The public demo is deliberately disconnected. Its execution data must not be mixed with real checks.
-The [Management API v3](https://healthchecks.io/docs/api/) read-only key permits listing checks, check details, state changes and badges.
-State changes are not a run history. The [Healthchecks documentation](https://healthchecks.io/docs/) is the reference for schedules, teams, signals and integrations.
+Run `node build.mjs` to generate the static preview. Use a clean dist directory. Deployment settings are in vercel.json.
+Optional browser checks use the dependencies in tests/package.json. Run npm install in tests, install Playwright browsers and run npm test there.

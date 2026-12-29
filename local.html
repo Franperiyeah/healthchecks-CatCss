@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-cat-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local workspace · Pulse by CatCSS</title>
+  <link rel="icon" href="favicon.svg">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="vendor/catcss.min.css">
+  <link rel="stylesheet" href="pulse.css">
+  <link rel="stylesheet" href="local.css">
+  <script defer src="local.js"></script>
+</head>
+<body>
+<header><div class="top cat-container cat-page-header">
+  <div class="brand cat-cluster"><img width="28" height="28" src="favicon.svg" alt="">Pulse <small>by CatCSS</small></div>
+  <div class="cat-cluster"><a href="/index.html">Explore demo ↗</a><button id="mode">Dark mode</button></div>
+</div></header>
+<main class="cat-container">
+  <div class="cat-page-header"><div><small>LOCAL WORKSPACE</small><h1>My checks</h1></div><span id="connection" role="status">Connecting…</span></div>
+  <p id="error" role="alert"></p>
+  <div class="cat-grid workspace">
+    <section>
+      <form class="cat-card" id="create">
+        <h2>New check</h2>
+        <label>Job name<input required maxlength="64" name="name" placeholder="Database backup"></label>
+        <label>Expected every (seconds)<input name="period" type="number" min="5" max="604800" required value="60"></label>
+        <label>Grace period (seconds)<input name="grace" type="number" min="0" max="86400" required value="15"></label>
+        <small>Timing starts when you create the check. A missed deadline turns amber, then red after the grace period.</small>
+        <button class="primary">Create check</button>
+      </form>
+      <div id="jobs"></div>
+    </section>
+    <section class="cat-card details">
+      <div id="empty">
+        <img width="46" height="46" src="favicon.svg" alt="">
+        <h2>Connect your first job</h2>
+        <p>Give your task a name and a schedule. Pulse will generate a local URL and a PowerShell command to send your first signal.</p>
+      </div>
+      <div id="detail" hidden>
+        <div class="cat-page-header"><h2 id="name"></h2><b id="status"></b></div>
+        <p id="timing"></p>
+        <h3>Send a success signal</h3>
+        <p>Run this in another PowerShell terminal on this computer after your task succeeds.</p>
+        <pre><code id="command"></code></pre>
+        <div class="cat-cluster">
+          <button id="copy">Copy command</button>
+          <button id="success">Send success</button>
+          <button id="failure">Send failure</button>
+        </div>
+        <p>These buttons record real signals in your local history. Use the same URL with /fail appended to report an error.</p>
+        <h3>Recent signals</h3>
+        <div id="history"></div>
+      </div>
+    </section>
+  </div>
+  <footer>Stored on this computer only · No email alerts · Keep the server running</footer>
+</main>
+</body></html>

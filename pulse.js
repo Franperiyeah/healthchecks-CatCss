@@ -361,7 +361,7 @@ function navigate() {
   const tabs = ['overview','checks','incidents','activity'];
   page = tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
   $('heading').textContent = page[0].toUpperCase()+page.slice(1);
-  document.title = $('heading').textContent + ' · Pulse — Healthchecks.io concept';
+  document.title = $('heading').textContent + ' · Pulse by CatCSS';
   document.querySelectorAll('nav a').forEach(a => {
     if (a.hash === '#'+page) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
