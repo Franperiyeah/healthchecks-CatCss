@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-cat-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse by CatCSS · Workspace</title>
+<link rel="icon" href="/favicon.svg"><script src="/theme.js"></script>
+<link rel="stylesheet" href="/vendor/catcss.min.css"><link rel="stylesheet" href="/pulse.css">
+<link rel="stylesheet" href="/app/dashboard.css"><script type="module" src="/app/dashboard.js"></script>
+</head>
+<body>
+<header>
+  <div class="cat-container">
+    <div class="cat-page-header top">
+      <div class="cat-cluster">
+        <div class="brand cat-cluster"><img width="26" height="26" src="/favicon.svg" alt="">Pulse <small>by CatCSS</small></div>
+        <span class="slash">/</span>
+        <select id="project" aria-label="Project"></select>
+      </div>
+      <div class="cat-cluster">
+        <button id="quick" data-icon="search"  aria-keyshortcuts="Control+k Meta+k" aria-label="Search Ctrl K">Search <kbd>Ctrl K</kbd></button>
+        <button id="mode">Dark mode</button>
+      </div>
+    </div>
+    <nav class="cat-cluster" aria-label="Monitor">
+      <a href="#overview">Overview</a>
+      <a href="#checks">Checks</a>
+      <a href="#incidents">Incidents <b id="count"></b></a>
+      <a href="#activity">Activity</a>
+    <a href="#projects">Projects</a></nav>
+  </div>
+</header>
+<main class="cat-container">
+    <div class="cat-page-header headline">
+      <div class="cat-cluster"><h1 id="heading" tabindex="-1">Overview</h1><small id="connection">Local</small></div>
+      <div class="cat-cluster"><button id="newProject">New project</button><button class="primary" id="newCheck">＋ New check</button></div>
+    </div>
+    <p role="status" id="notice"></p>
+
+<section class="cat-card welcome" id="welcome" hidden>
+  <div><small>01 / SET UP</small><h2>Monitor your first job</h2><p>Create a check and send its first signal from PowerShell. Pulse will show when the next one is due.</p>
+  <div class="cat-cluster"><button class="primary" id="first">Create a check</button><a href="/index.html">Explore demo data ↗</a></div></div>
+  <svg viewBox="0 0 320 140" aria-hidden="true"><path d="M0 72 H90 Q97 72 102 61 L120 24 Q126 10 131 26 L164 118 Q170 134 176 115 L199 56 Q204 43 210 54 L216 66 Q219 72 229 72 H300" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="300" cy="72" r="13" fill="currentColor" opacity=".14"/><circle cx="300" cy="72" r="5" fill="currentColor"/></svg>
+</section>
+<section id="metrics" hidden>
+<div id="summary" class="cat-stats" aria-label="Filter by status"></div>
+<div class="cat-grid" id="overview">
+<section class="cat-card"><div class="cat-page-header"><h2>Signal volume</h2><small>Last 24 hours</small></div>
+<div id="stats"></div><div id="graph"></div><div class="cat-page-header"><small>24h ago</small><small>Now</small></div></section>
+<section class="cat-card"><div class="cat-page-header"><h2>Needs attention</h2><a href="#incidents">View all ↗</a></div><div id="alerts"></div></section>
+</div></section>
+<section id="checks">
+<div class="cat-page-header"><h2>Checks <small id="total"></small></h2>
+<div class="cat-cluster filters"><input type="search" id="query" aria-label="Search checks" placeholder="Search checks…"><select id="tag" aria-label="Filter by tag"></select><select id="sort" aria-label="Sort"><option>Priority</option><option>Name</option><option>Next deadline</option></select></div></div>
+<div class="cat-card" id="list"><div class="line labels"><span>Name / Project</span><span>Status</span><span>Recent signals</span><span>Last signal</span><span>Next due</span></div><div id="rows"></div></div>
+<div class="cat-page-header legend"><span>Up to 36 signals per check · Oldest → newest</span><button id="reset">Reset filters</button></div>
+</section>
+<section class="cat-card" id="feed" hidden></section>
+<footer class="cat-page-header"><span>Local workspace · Email alerts are off</span><div class="cat-cluster"><a href="/index.html">Demo ↗</a><a href="https://catcss.org/">Built with CatCSS ↗</a></div></footer>
+</main>
+<dialog id="drawer" aria-labelledby="detailName">
+<div class="cat-page-header"><h2 id="detailName"></h2><button data-close>Close</button></div>
+<div id="detail"></div>
+<div class="cat-cluster"><button id="edit">Edit</button><button id="pause">Pause</button><button id="remove" class="danger">Delete</button></div>
+<h3>PowerShell</h3><small>Run on this computer after a successful job. Append /fail to the URL to report an error.</small>
+<pre><code id="command"></code></pre>
+<div class="cat-cluster"><button id="copy">Copy command</button><button id="success">Send success</button><button id="failure">Send failure</button></div>
+<p id="feedback" role="status"></p><h3>Recent signals</h3><div id="history"></div>
+</dialog>
+<dialog id="editor" aria-labelledby="formTitle"><form id="form">
+<div class="cat-page-header"><h2 id="formTitle"></h2><button type="button" data-close>Cancel</button></div>
+<label>Name<input name="name" required maxlength="64" placeholder="Nightly backup"></label>
+<label>Project<select name="project"></select></label>
+<label>Tags · comma separated<input name="tags" placeholder="production, billing"></label>
+<label>Schedule<select name="kind"><option value="interval">Fixed interval</option><option value="daily">Every day</option><option value="weekly">Selected weekdays</option><option value="cron">Cron expression</option></select></label>
+<label id="interval">Interval in seconds<input name="period" type="number" min="5" max="604800" value="60" required></label>
+<label id="at">Time<input type="time" name="at" value="09:00" required></label>
+<fieldset id="days"><legend>Days</legend></fieldset>
+<label id="cron">Cron · minute hour day month weekday<input name="cron" placeholder="0 9 * * 1-5" maxlength="100" required></label>
+<label id="zone">Time zone<input name="zone" list="zones" required></label><datalist id="zones"></datalist>
+<label>Grace period in seconds<input name="grace" type="number" min="0" max="86400" value="15" required></label>
+<small>Changing the schedule starts a new monitoring window. Earlier signals stay in the history.</small>
+<span role="alert"></span><button class="primary">Save check</button></form></dialog>
+<dialog id="prompt" aria-labelledby="promptTitle"><form id="confirm">
+<h2 id="promptTitle"></h2><p id="explain"></p>
+<label>Project name<input name="name" maxlength="40" required></label>
+<span role="alert"></span><div class="cat-cluster"><button type="button" data-close>Cancel</button><button id="apply" class="primary">Save</button></div>
+</form></dialog>
+</body></html>

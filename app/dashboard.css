@@ -1,0 +1,75 @@
+body {overflow-wrap:anywhere}
+.primary {background:var(--ink);color:var(--bg);font-weight:550}
+.primary:hover {background:var(--ink);opacity:.86}
+.danger,[role=alert] {color:var(--red)}
+button:disabled {opacity:.55;cursor:not-allowed}
+#quick {display:flex;align-items:center}
+#connection {font-size:12px;color:var(--muted)}
+.welcome {padding:clamp(22px,6vw,80px);margin-top:24px;display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:center}
+.welcome small {letter-spacing:.14em;font-size:11px}
+.welcome h2 {margin-top:12px;font-size:clamp(24px,3vw,38px);letter-spacing:-.05em}
+.welcome p {max-width:400px;color:var(--muted);margin:10px 0 24px}
+.welcome svg {width:100%;color:var(--green);background:radial-gradient(var(--edge) 1px,transparent 1px) 0 0/14px 14px}
+.welcome a {font-size:13px;margin-left:10px}
+#summary {grid-template-columns:repeat(6,minmax(0,1fr))}
+.ring {height:28px;width:28px}
+#stats {margin:12px 0}
+#stats strong {font-size:28px}
+#graph {height:134px;display:flex;gap:4px;margin-bottom:8px;background:repeating-linear-gradient(0deg,var(--edge) 0 1px,transparent 1px 33px)}
+.column {display:flex;flex-direction:column;justify-content:end;flex:1}
+.column i {background:var(--green);border-radius:3px}
+.column .bad {background:var(--red)}
+.column:hover {background:var(--hover)}
+.group {padding:12px 0;border-bottom:1px solid var(--edge)}
+#feed {margin-top:22px}
+#alerts,.event {overflow-wrap:anywhere}
+.event>small {max-width:42%}
+#summary .state {color:var(--tone,var(--muted))}
+.chip {display:inline-block;font-size:11px;padding:1px 6px;background:var(--hover);border-radius:5px;margin:4px 4px 0 0}
+.bars {gap:2px}
+.bars i {max-width:8px}
+.bars small {font-size:12px}
+#list .line {grid-template-columns:2.1fr .65fr 1.45fr 1.15fr 1.15fr}
+#detail {margin:18px 0}
+#detail p,dialog p {margin:8px 0;color:var(--muted)}
+dialog h3 {margin:22px 0 8px}
+dialog pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:9px;padding:14px;font-size:13px;margin:12px 0;color:var(--ink)}
+#history>div {padding:10px 0;border-top:1px solid var(--edge)}
+#editor form,#confirm {display:grid;gap:16px}
+dialog label {display:grid;gap:6px;color:var(--ink);font-size:13px;font-weight:550}
+dialog input,dialog select {width:100%;min-width:0;background:var(--bg);color:var(--ink);font-weight:400}
+dialog fieldset {border:1px solid var(--edge);padding:10px;border-radius:8px;display:flex;flex-wrap:wrap;gap:12px}
+#days label {display:flex;align-items:center}
+#days input {width:15px;min-height:0;height:15px}
+#prompt {width:min(92%,410px);height:auto;max-height:90dvh;margin:auto;border-radius:14px}
+#prompt button {white-space:normal}
+@media(max-width:950px){.ring {display:none}#summary button {grid-template-columns:1fr}}
+@media(max-width:800px){
+  #summary {grid-template-columns:repeat(3,1fr)}
+  .welcome {grid-template-columns:1fr}
+  .welcome svg {display:none}
+  #list .line {grid-template-columns:1fr auto}
+  #list .job>small:nth-last-child(2)::before {content:"Last ";display:block}
+  #list .job>small:last-child::before {content:"Due ";display:block}
+  #list .job>small:nth-last-child(2) {text-align:left}
+  #quick {font-size:13px;width:auto;padding:5px}
+}
+@media(max-width:540px){
+  nav.cat-cluster {overflow-x:auto;gap:14px}
+  nav a {flex:none}
+  .filters {width:100%;grid-template-columns:1fr 1fr}
+  #query {grid-column:1/-1}
+  #tag,#sort {width:100%;min-width:0}
+  #mode {font-size:11px;padding:3px}
+  .welcome a {margin:0}
+  #list .job small {font-size:11px}
+  .headline {gap:12px}
+  #graph {gap:2px}
+}
+.column {position:relative}
+.bubble {display:none;position:absolute;bottom:60%;z-index:2;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:6px;min-width:125px;font-size:12px}
+.column:is(:focus,:hover) .bubble {display:block}
+.job .state::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#summary .ring {display:grid;place-items:center}
+#summary .ring svg {width:14px;height:14px}
+@media(max-width:950px){#summary .ring {display:none}}
