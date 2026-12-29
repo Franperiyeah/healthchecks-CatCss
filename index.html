@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-cat-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulse · Check overview</title>
+  <link rel="stylesheet" href="vendor/catcss.min.css">
+  <link rel="stylesheet" href="pulse.css">
+  <script defer src="pulse.js"></script>
+</head>
+<body>
+  <header><div class="cat-container cat-page-header">
+    <div class="cat-cluster"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#66e5b3"/><path d="M4 17h6l4-10 5 18 4-10h5" fill="none" stroke="#09261d" stroke-width="2.6" stroke-linejoin="round"/></svg>
+    <strong>Pulse</strong><span class="crumb">/</span> Atlas Cloud</div>
+    <div class="cat-cluster"><small>Demo data</small><button class="cat-btn" id="theme">Light mode</button></div>
+  </div></header>
+  <main class="cat-container">
+    <div class="cat-page-header">
+      <h1>Check overview</h1>
+      <select id="project" aria-label="Project"><option>All projects</option><option>Production</option><option>Infrastructure</option><option>Analytics</option></select>
+    </div>
+    <nav id="summary" class="cat-grid" aria-label="Filter by status"></nav>
+    <section aria-labelledby="heading">
+      <div class="cat-page-header">
+        <h2 id="heading">Scheduled jobs <small id="total" aria-live="polite"></small></h2>
+        <input type="search" id="query" aria-label="Search checks" placeholder="Search checks…">
+      </div>
+      <div class="cat-card" id="list">
+        <div class="line labels" aria-hidden="true"><span>Check</span><span>Status</span><span>Recent runs</span><span>Success</span><span>Last ping</span></div>
+        <div id="rows"></div>
+        <noscript>Enable JavaScript to display sample checks.</noscript>
+      </div>
+      <div class="cat-page-header legend"><span>Oldest → newest · Select a check to inspect runs</span><button id="reset">Reset filters</button></div>
+    </section>
+  </main>
+  <footer class="cat-container cat-page-header"><span>Independent Healthchecks concept · Simulated data</span><a href="https://catcss.org/">Built with CatCSS ↗</a></footer>
+  <dialog aria-labelledby="title">
+    <div class="cat-page-header"><h2 id="title"></h2><form method="dialog"><button class="cat-btn">Close</button></form></div>
+    <p id="subtitle"></p><h3>Recent activity</h3><ol class="cat-timeline" id="events"></ol>
+  </dialog>
+</body>
+</html>
