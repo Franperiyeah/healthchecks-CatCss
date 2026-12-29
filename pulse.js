@@ -3,14 +3,14 @@ const jobs = [
   ['Database backup', 'Infrastructure', 60, 12, [0,1,2,21]],
   ['Invoice delivery', 'Production', 15, 4, [0,13]],
   ['Event ingestion', 'Analytics', 5, 1, []],
-  ['Session cleanup', 'Production', 30, 7, [27]],
+  ['Session cleanup', 'Production', 30, 33, [27]],
   ['Warehouse sync', 'Analytics', 60, 21, [11,12]],
   ['Certificate audit', 'Infrastructure', 720, 185, []],
   ['Queue heartbeat', 'Production', 1, 0, []],
   ['Archive rotation', 'Infrastructure', 1440, 340, [], true]
 ].map(([name, project, interval, age, errors, paused]) => ({
-  name, project, interval, age, errors,
-  status: paused ? 'Paused' : errors.includes(0) ? 'Failed' : 'Healthy'
+  name, project, interval, age, errors, grace: Math.max(5,Math.round(interval/5)),
+  status: paused ? 'Paused' : errors.includes(0) ? 'Down' : age > interval ? 'Late' : 'Up'
 }));
 let filter = 'All';
 const duration = n => n >= 60 ? Math.floor(n / 60) + 'h' + (n % 60 ? ' ' + n % 60 + 'm' : '') : n + 'm';
@@ -29,7 +29,7 @@ function seconds(job, i) {
 function inspect(job, index = 0) {
   const panel = document.querySelector('dialog');
   $('title').textContent = job.name;
-  $('subtitle').textContent = [job.project,cadence(job),'Demo data'].join(' · ');
+  $('subtitle').textContent = [job.project,cadence(job),'Grace '+duration(job.grace),'Demo data'].join(' · ');
   const only = $('failOnly');
   only.setAttribute('aria-pressed','false');
   only.disabled = !job.errors.length;
@@ -69,7 +69,7 @@ function inspect(job, index = 0) {
 function row(job) {
   const button = node('button', '', 'line job ' + job.status);
   const title = node('span',job.name,'name');
-  title.append(node('small',job.project + ' \u00b7 ' + cadence(job)));
+  title.append(node('small',job.project+' · '+cadence(job)+' · '+duration(job.grace)+' grace'));
   const history = node('span','','bars');
   history.setAttribute('aria-hidden','true');
   for (let i = 35; i >= 0; i--) {
@@ -78,13 +78,18 @@ function row(job) {
   const rate = (36 - job.errors.length) / 36 * 100;
   const success = node('span', (rate === 100 ? '100' : rate.toFixed(1)) + '%','num');
   success.setAttribute('aria-label', success.textContent + ' success over 36 runs');
-  button.append(title, node('span',job.status,'state'),history,success,node('span',ago(job.age),'age'));
+  const state = node('span',job.status,'state');
+  state.dataset.icon = {Up:'ok',Late:'clock',Down:'bell',Paused:'pause'}[job.status];
+  icon(state);
+  const ping = node('span',ago(job.age),'age');
+  ping.append(node('small',seconds(job,0)+'s'));
+  button.append(title,state,history,success,ping);
   button.onclick = () => inspect(job);
   return button;
 }
 function render() {
   const scoped = jobs.filter(j => $('project').selectedIndex === 0 || j.project === $('project').value);
-  const failed = scoped.filter(j => j.status === 'Failed');
+  const failed = scoped.filter(j => j.status === 'Down');
   $('count').textContent = failed.length;
   const previous = $('series').value;
   $('series').replaceChildren(...scoped.map(j => new Option(j.name,j.name)));
@@ -104,7 +109,11 @@ function render() {
   for (const button of $('summary').children) {
     const status = button.dataset.status;
     button.setAttribute('aria-pressed',String(status === filter));
-    button.lastChild.textContent = scoped.filter(j => status === 'All' || j.status === status).length;
+    const matches = scoped.filter(j => status === 'All' || j.status === status).length;
+    button.querySelector('strong').textContent = matches;
+    const ring = button.querySelector('.ring');
+    ring.style.setProperty('--share', (100*matches/scoped.length)+'%');
+    ring.title = matches+' of '+scoped.length+' checks';
   }
   const visible = scoped.filter(j => (filter === 'All' || j.status === filter) &&
     j.name.toLowerCase().includes($('query').value.trim().toLowerCase()));
@@ -112,10 +121,14 @@ function render() {
   $('rows').replaceChildren(...visible.map(row));
   if (!visible.length) $('rows').append(node('p','No checks match these filters.','empty'));
 }
-for (const status of ['All','Healthy','Failed','Paused']) {
+for (const status of ['All','Up','Late','Down','Paused']) {
   const button = node('button','','cat-card cat-stat ' + status);
   button.dataset.status = status;
   button.append(node('span',status === 'All' ? 'All checks' : status,'state'),node('strong','','cat-stat-value'));
+  const ring = node('span','','ring');
+  ring.setAttribute('aria-hidden','true');
+  ring.dataset.icon = {All:'grid',Up:'ok',Late:'clock',Down:'bell',Paused:'pause'}[status];
+  button.append(ring);
   button.onclick = () => { filter = status; $('query').value = ''; render(); };
   $('summary').append(button);
 }
@@ -130,19 +143,24 @@ $('theme').onclick = () => {
   const root = document.documentElement.dataset;
   root.catTheme = root.catTheme === 'dark' ? 'light' : 'dark';
   $('theme').textContent = root.catTheme === 'dark' ? 'Light mode' : 'Dark mode';
+  $('theme').dataset.icon = root.catTheme === 'dark' ? 'sun' : 'moon';
   icon($('theme'));
   try { localStorage.setItem('pulse.theme',root.catTheme); } catch {}
 };
-try {
-  if (localStorage.getItem('pulse.theme') === 'light') $('theme').click();
-} catch {}
+
 
 function eventButton(job, i) {
   const failed = job.errors.includes(i);
   const el = node('button','','event ' + (failed ? 'Failed' : 'Healthy'));
   const title = node('span',job.name,'name');
   title.append(node('small',job.project + ' · ' + (failed ? 'Run failed' : 'Run succeeded')));
-  el.append(title,node('small',ago(job.age+i*job.interval)));
+  const meta = node('small',ago(job.age+i*job.interval));
+  if (failed && i === 0) {
+    let count = 1;
+    while (job.errors.includes(count)) count++;
+    meta.append(node('b',count === 1 ? '1 failure' : count+' in a row'));
+  }
+  el.append(title,meta);
   el.onclick = () => inspect(job,i);
   return el;
 }
@@ -238,6 +256,11 @@ plot.onkeydown = e => {
 };
 $('series').onchange = chart;
 const paths = {
+  bell:'M5 10a7 7 0 0 1 14 0v5l2 3H3l2-3z M10 21h4',
+  ok:'M4 13l5 5L20 6',
+  pause:'M9 5v14M15 5v14',
+  search:'M10 3a7 7 0 1 0 .01 0 M15 15l6 6',
+  moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
   grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   pulse:'M2 12h5l3-9 4 18 3-9h5',
   alert:'M12 3 2 21h20Z M12 9v5m0 3v.2',
@@ -249,16 +272,19 @@ function icon(el) {
   if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin',`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[el.dataset.icon]}"/></svg>`);
 }
 document.querySelectorAll('[data-icon]').forEach(icon);
+try {
+  if (localStorage.getItem('pulse.theme') === 'light') $('theme').click();
+} catch {}
 let simulated;
 $('simulate').onclick = () => {
   if (simulated) {
     simulated.errors.shift();
-    simulated.status = 'Healthy';
+    simulated.status = 'Up';
     $('notice').textContent = simulated.name + ' · Simulation ended. Original data restored.';
     simulated = null;
   } else {
-    simulated = jobs.find(j => j.status === 'Healthy' && (!$('project').selectedIndex || j.project === $('project').value));
-    simulated.status = 'Failed';
+    simulated = jobs.find(j => j.status === 'Up' && (!$('project').selectedIndex || j.project === $('project').value));
+    simulated.status = 'Down';
     simulated.errors.unshift(0);
     $('notice').textContent = simulated.name + ' · Simulated failure in ' + simulated.project;
     filter = 'All';
@@ -289,3 +315,55 @@ function navigate() {
 }
 window.onhashchange = navigate;
 navigate();
+
+const finder = $('finder');
+function searchAll() {
+  const term = $('term').value.trim().toLowerCase();
+  const results = $('results');
+  results.replaceChildren();
+  function add(label, description, action) {
+    const button = node('button','','cat-page-header');
+    button.append(node('span',label),node('small',description));
+    button.onclick = () => {
+      finder.close();
+      action();
+    };
+    results.append(button);
+  }
+  for (const job of jobs) {
+    if ([job.name,job.project,job.status].join(' ').toLowerCase().includes(term)) {
+      add(job.name,job.project+' · '+job.status,() => inspect(job));
+    }
+  }
+  for (const link of document.querySelectorAll('nav a')) {
+    const name = link.hash.slice(1);
+    if (name.includes(term)) add(name[0].toUpperCase()+name.slice(1),'Page',() => link.click());
+  }
+  const n = results.children.length;
+  $('matches').textContent = n ? n+' result'+(n === 1 ? '' : 's')+' across all projects' : 'No results. Try a project name or status.';
+}
+$('quick').onclick = () => {
+  $('term').value = '';
+  searchAll();
+  finder.showModal();
+  $('term').focus();
+};
+$('dismiss').onclick = () => finder.close();
+$('term').oninput = searchAll;
+finder.onkeydown = e => {
+  const buttons = [...$('results').children];
+  if (!buttons.length) return;
+  if (e.key === 'Enter' && e.target === $('term')) buttons[0].click();
+  if (['ArrowDown','ArrowUp'].includes(e.key)) {
+    e.preventDefault();
+    const i = buttons.indexOf(e.target);
+    const next = i + (e.key === 'ArrowDown' ? 1 : -1);
+    (next < 0 ? $('term') : buttons[next] || buttons[0]).focus();
+  }
+};
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (!document.querySelector('dialog[open]')) $('quick').click();
+  }
+});

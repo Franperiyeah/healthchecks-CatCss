@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pulse · Atlas Cloud</title>
+  <title>Healthchecks.io · Pulse concept</title>
   <link rel="stylesheet" href="vendor/catcss.min.css">
   <link rel="stylesheet" href="pulse.css">
   <script defer src="pulse.js"></script>
@@ -11,7 +11,8 @@
 <body>
 <div class="cat-dashboard">
   <aside>
-    <div class="brand cat-cluster"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#61e2bb"/><path d="M5 19h6l4-11 5 20 4-13 2 4h5" fill="none" stroke="#09261d" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/></svg>Pulse</div>
+    <div class="brand cat-cluster"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#59ba58"/><path d="M7 14l5 5 9-10" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Healthchecks.io</div>
+    <button id="quick" data-icon="search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">Search <kbd>Ctrl K</kbd></button>
     <small>Monitor</small>
     <nav class="cat-sidebar" aria-label="Monitor">
       <a href="#overview" data-icon="grid">Overview</a>
@@ -26,8 +27,8 @@
   </aside>
   <div>
     <header class="cat-page-header">
-      <div class="cat-cluster"><b class="avatar">A</b>Atlas Cloud <span>/</span> <span id="crumb"></span></div>
-      <div class="cat-cluster"><small>Demo data</small><button id="simulate" data-icon="play">Simulate failure</button></div>
+      <div class="cat-cluster">Pulse concept <span>/</span> <span id="crumb"></span></div>
+      <div class="cat-cluster"><small class="demo">Demo data</small><button id="simulate" data-icon="play">Simulate failure</button></div>
     </header>
     <main>
       <div class="cat-page-header">
@@ -38,7 +39,7 @@
       <div id="summary" class="cat-stats" role="group" aria-label="Filter checks by status"></div>
       <div class="cat-grid" id="overview">
         <section class="cat-card chart">
-          <div class="cat-page-header"><h2>Run duration</h2><select id="series" aria-label="Chart check"></select></div>
+          <div class="cat-page-header"><h2 data-icon="pulse">Run duration</h2><select id="series" aria-label="Chart check"></select></div>
           <div class="cat-page-header chart-tools">
             <div><strong id="average"></strong> <small>average</small></div>
             <div id="period" role="group" aria-label="Recent runs">
@@ -49,23 +50,23 @@
           <div class="cat-page-header"><small id="start"></small><small class="key">Failed run</small><small>Latest run</small></div>
         </section>
         <section class="cat-card incidents">
-          <div class="cat-page-header"><h2>Open incidents</h2><a href="#incidents">View all ↗</a></div>
+          <div class="cat-page-header"><h2 data-icon="alert">Open incidents</h2><a href="#incidents">View all ↗</a></div>
           <div id="alerts"></div>
         </section>
       </div>
       <section id="checks">
         <div class="cat-page-header">
-          <h2>Scheduled jobs <small id="total" aria-live="polite"></small></h2>
+          <h2 data-icon="grid">My checks <small id="total" aria-live="polite"></small></h2>
           <input type="search" id="query" aria-label="Search checks" placeholder="Search checks…">
         </div>
         <div class="cat-card" id="list">
-          <div class="line labels" aria-hidden="true"><span>Check</span><span>Status</span><span>Last 36 runs</span><span>Success</span><span>Last ping</span></div>
+          <div class="line labels" aria-hidden="true"><span>Check</span><span>Status</span><span>Last 36 runs</span><span>Success</span><span>Last ping<br>Duration</span></div>
           <div id="rows"></div>
         </div>
         <div class="cat-page-header legend"><span>Oldest → newest · Select a check to inspect runs</span><button id="reset">Reset filters</button></div>
       </section>
       <section id="feed" class="cat-card"></section>
-      <footer>Independent Healthchecks concept · Simulated data</footer>
+      <footer>Pulse · Independent Healthchecks.io concept · Simulated data</footer>
     </main>
   </div>
 </div>
@@ -75,6 +76,15 @@
   <div id="report" class="cat-card" aria-live="polite"></div>
   <div class="cat-page-header"><h3>Run history</h3><button id="failOnly" aria-pressed="false">Failures only</button></div>
   <ol id="events"></ol>
+</dialog>
+<dialog id="finder" aria-labelledby="finder-title">
+  <div class="cat-page-header">
+    <h2 id="finder-title">Quick search</h2>
+    <button id="dismiss">Close</button>
+  </div>
+  <input type="search" id="term" placeholder="Find a check or page…" aria-label="Search all projects and pages" autofocus>
+  <small id="matches" role="status"></small>
+  <div id="results"></div>
 </dialog>
 </body>
 </html>

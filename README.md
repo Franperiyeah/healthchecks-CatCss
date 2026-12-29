@@ -9,8 +9,8 @@ Select a project, filter by state, search a job or open the run history. Press E
 
 ## Smoke test
 
-- All projects should show 8 checks, 5 healthy, 2 failed and 1 paused.
-- Select Production and Failed to find Invoice delivery.
+- All projects should show 8 checks, 4 Up, 1 Late, 2 Down and 1 Paused.
+- Select Production and Down to find Invoice delivery.
 - Open the check and verify 36 events, then close with Escape.
 - Search for a missing job, reset filters and switch themes.
 - Repeat on a narrow screen using a keyboard.
@@ -34,3 +34,12 @@ Choose 12, 24 or 36 runs in the overview. Hover or use the arrow keys on the cha
 Click, tap or press Enter to inspect that run. Home and End select the oldest and newest points.
 Open a job or activity entry to browse its 36 runs and filter failures. Escape closes the drawer.
 Durations, exit codes and messages are illustrative fixtures, not real logs.
+
+## Quick search and status cards
+
+Use Search or Ctrl+K (Cmd+K on macOS) to find jobs across all projects by name, project or status.
+Use the arrow keys and Enter to open a result. Escape closes the dialog.
+Each status ring shows the proportion of checks in the selected project, independent of the job search.
+The incident list shows consecutive failures ending with the most recent run.
+
+The green check symbol is a custom illustration for this independent demo. The sample includes a late ping within its grace period and explicit failures. It does not implement the full Healthchecks state machine.
