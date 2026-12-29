@@ -22,14 +22,18 @@ function node(tag, label, cls) {
   if (cls) item.className = cls;
   return item;
 }
+function runAge(job,i) {
+  if (job === simulated && recovered && i) return original.age+(i-1)*job.interval;
+  return job.age+i*job.interval;
+}
 function seconds(job, i) {
-  const x = i + jobs.indexOf(job) * 7;
+  const x = (job === simulated && recovered && i ? i-1 : i) + jobs.indexOf(job) * 7;
   return Math.round(18 + 5*Math.sin(x*0.67) + 3*Math.cos(x*1.73) + (x*17%11) + (job.errors.includes(i) ? 16 : 0));
 }
 function inspect(job, index = 0) {
   const panel = document.querySelector('dialog');
   $('title').textContent = job.name;
-  $('subtitle').textContent = [job.project,cadence(job),'Grace '+duration(job.grace),'Demo data'].join(' · ');
+  $('subtitle').textContent = [job.project,job.status,cadence(job),'Grace '+duration(job.grace),'Demo data'].join(' · ');
   const only = $('failOnly');
   only.setAttribute('aria-pressed','false');
   only.disabled = !job.errors.length;
@@ -40,16 +44,21 @@ function inspect(job, index = 0) {
     const report = $('report');
     report.className = 'cat-card '+(failed ? 'Failed' : 'Healthy');
     report.replaceChildren(node('b',failed ? 'Run failed' : 'Run succeeded','state'),
-      node('strong',value+'s'),node('small','Duration · '+ago(job.age+i*job.interval)),
-      node('code',failed ? 'Exit 1 · '+(job === simulated && !i ? 'Simulated failure' : 'Task returned an error') : 'Exit 0 · Task completed'));
+      node('strong',value+'s'),node('small','Duration · '+ago(runAge(job,i))),
+      node('code',failed ? 'Exit 1 · '+(job === simulated && i === Number(recovered) ? 'Simulated failure' : 'Task returned an error') : 'Exit 0 · Task completed'));
     items.forEach((item,k) => item.firstChild.setAttribute('aria-pressed',String(i===k)));
+  }
+  if (job.status === 'Down') {
+    let n = 1;
+    while (job.errors.includes(n)) n++;
+    $('subtitle').textContent += ' · Incident started '+ago(runAge(job,n-1));
   }
   $('events').replaceChildren();
   for (let i=0;i<36;i++) {
     const failed = job.errors.includes(i);
     const li = node('li','',failed ? 'Failed' : 'Healthy');
     const btn = node('button','','cat-page-header');
-    btn.append(node('span',failed ? 'Failed' : 'Succeeded','state'),node('span',seconds(job,i)+'s · '+ago(job.age+i*job.interval)));
+    btn.append(node('span',failed ? 'Failed' : 'Succeeded','state'),node('span',seconds(job,i)+'s · '+ago(runAge(job,i))));
     btn.onclick = () => selectRun(i);
     li.append(btn);
     $('events').append(li);
@@ -91,19 +100,39 @@ function render() {
   const scoped = jobs.filter(j => $('project').selectedIndex === 0 || j.project === $('project').value);
   const failed = scoped.filter(j => j.status === 'Down');
   $('count').textContent = failed.length;
+  $('late').replaceChildren();
   const previous = $('series').value;
   $('series').replaceChildren(...scoped.map(j => new Option(j.name,j.name)));
   if (scoped.some(j => j.name === previous)) $('series').value = previous;
   chart();
   $('alerts').replaceChildren(...failed.map(j => eventButton(j,0)));
-  if (!failed.length) $('alerts').append(node('p','No open incidents.','empty'));
+  for (const job of scoped.filter(j => j.status === 'Late')) {
+    const warning = node('button','','event Late');
+    const label = node('span',job.name,'name');
+    label.append(node('small',job.project+' · Late'));
+    warning.append(label,node('small',duration(job.interval+job.grace-job.age)+' grace left'));
+    warning.onclick = () => inspect(job);
+    $('late').append(warning);
+  }
+  if (!failed.length && !$('late').childElementCount) $('alerts').append(node('p','All checks on schedule.','empty'));
   const incidents = page === 'incidents';
   $('feed').replaceChildren(node('h2',incidents ? 'Open incidents' : 'Latest 20 runs'));
   if (incidents) {
     if (!failed.length) $('feed').append(node('p','No open incidents.','empty'));
     $('feed').append(...failed.map(j => eventButton(j,0)));
+    if ($('late').childElementCount) {
+      $('feed').append(node('h3','Within grace period'));
+      for (const warning of $('late').children) {
+        const copy = warning.cloneNode(true);
+        copy.onclick = warning.onclick;
+        $('feed').append(copy);
+      }
+    }
+    if (recovered && scoped.includes(simulated)) {
+      $('feed').append(node('h3','Resolved in this demo'),eventButton(simulated,0));
+    }
   } else if (page === 'activity') {
-    const runs = scoped.flatMap(job => Array.from({length:36},(_,i) => ({job,i,age:job.age+i*job.interval})));
+    const runs = scoped.flatMap(job => Array.from({length:36},(_,i) => ({job,i,age:runAge(job,i)})));
     $('feed').append(...runs.sort((a,b) => a.age-b.age).slice(0,20).map(r => eventButton(r.job,r.i)));
   }
   for (const button of $('summary').children) {
@@ -117,6 +146,13 @@ function render() {
   }
   const visible = scoped.filter(j => (filter === 'All' || j.status === filter) &&
     j.name.toLowerCase().includes($('query').value.trim().toLowerCase()));
+  const rank = ['Down','Late','Up','Paused'];
+  visible.sort([
+    (a,b) => rank.indexOf(a.status)-rank.indexOf(b.status),
+    (a,b) => a.name.localeCompare(b.name),
+    (a,b) => a.age-b.age,
+    (a,b) => b.errors.length-a.errors.length
+  ][$('sort').selectedIndex]);
   $('total').textContent = visible.length;
   $('rows').replaceChildren(...visible.map(row));
   if (!visible.length) $('rows').append(node('p','No checks match these filters.','empty'));
@@ -132,9 +168,9 @@ for (const status of ['All','Up','Late','Down','Paused']) {
   button.onclick = () => { filter = status; $('query').value = ''; render(); };
   $('summary').append(button);
 }
-$('query').oninput = $('project').onchange = render;
+$('sort').onchange = $('query').oninput = $('project').onchange = render;
 $('reset').onclick = () => {
-  $('project').selectedIndex = 0;
+  $('project').selectedIndex = $('sort').selectedIndex = 0;
   $('query').value = '';
   filter = 'All';
   render();
@@ -154,10 +190,11 @@ function eventButton(job, i) {
   const el = node('button','','event ' + (failed ? 'Failed' : 'Healthy'));
   const title = node('span',job.name,'name');
   title.append(node('small',job.project + ' · ' + (failed ? 'Run failed' : 'Run succeeded')));
-  const meta = node('small',ago(job.age+i*job.interval));
-  if (failed && i === 0) {
+  const meta = node('small',ago(runAge(job,i)));
+  if (page !== 'activity' && failed && i === 0) {
     let count = 1;
     while (job.errors.includes(count)) count++;
+    meta.textContent = 'Started '+ago(job.age+(count-1)*job.interval).toLowerCase();
     meta.append(node('b',count === 1 ? '1 failure' : count+' in a row'));
   }
   el.append(title,meta);
@@ -176,7 +213,7 @@ function preview(index) {
   const [x,y,value] = points[selected];
   const i = size - 1 - selected;
   const failed = series.errors.includes(i);
-  const label = [ago(series.age + i*series.interval),value+'s',failed ? 'Failed' : 'Succeeded'].join(' · ');
+  const label = [ago(runAge(series,i)),value+'s',failed ? 'Failed' : 'Succeeded'].join(' · ');
   plot.setAttribute('aria-valuenow',selected+1);
   plot.setAttribute('aria-valuetext',label);
   $('hint').textContent = label;
@@ -226,7 +263,7 @@ function chart() {
   series = job;
   const values = Array.from({length:size},(_,i) => seconds(job,i));
   $('average').textContent = (values.reduce((a,b) => a+b)/size).toFixed(1)+'s';
-  $('start').textContent = ago(job.age+(size-1)*job.interval);
+  $('start').textContent = ago(runAge(job,size-1));
   plot.setAttribute('aria-valuemax',size);
   draw();
 }
@@ -275,34 +312,47 @@ document.querySelectorAll('[data-icon]').forEach(icon);
 try {
   if (localStorage.getItem('pulse.theme') === 'light') $('theme').click();
 } catch {}
-let simulated;
-$('simulate').onclick = () => {
-  if (simulated) {
-    simulated.errors.shift();
-    simulated.status = 'Up';
-    $('notice').textContent = simulated.name + ' · Simulation ended. Original data restored.';
-    simulated = null;
-  } else {
-    simulated = jobs.find(j => j.status === 'Up' && (!$('project').selectedIndex || j.project === $('project').value));
-    simulated.status = 'Down';
-    simulated.errors.unshift(0);
-    $('notice').textContent = simulated.name + ' · Simulated failure in ' + simulated.project;
-    filter = 'All';
-    $('query').value = '';
-  }
-  $('simulate').textContent = simulated ? 'End simulation' : 'Simulate failure';
+let simulated, original, recovered = false;
+function updateDemo(message) {
+  $('notice').textContent = message;
+  $('simulate').textContent = simulated ? 'Recover check' : 'Simulate failure';
+  $('simulate').hidden = recovered;
+  $('restart').hidden = !simulated;
   icon($('simulate'));
   render();
-  if (simulated) {
+  if (simulated && Array.from($('series').options).some(o => o.value === simulated.name)) {
     $('series').value = simulated.name;
     chart();
   }
+}
+$('simulate').onclick = () => {
+  if (!simulated) {
+    simulated = jobs.find(j => j.status === 'Up' && (!$('project').selectedIndex || j.project === $('project').value));
+    original = {...simulated};
+    simulated.status = 'Down';
+    simulated.errors = [0,...original.errors];
+    filter = 'All';
+    $('query').value = '';
+    updateDemo(simulated.name+' · Latest run failed in '+simulated.project+'.');
+  } else {
+    recovered = true;
+    simulated.status = 'Up';
+    simulated.errors = simulated.errors.map(i => i+1).filter(i => i<36);
+    simulated.age = 0;
+    updateDemo(simulated.name+' · Recovered on retry. The failed run is still in the history.');
+  }
+};
+$('restart').onclick = () => {
+  Object.assign(simulated,original);
+  simulated = null;
+  recovered = false;
+  updateDemo('');
 };
 let page;
 function navigate() {
   const tabs = ['overview','checks','incidents','activity'];
   page = tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
-  $('heading').textContent = $('crumb').textContent = page[0].toUpperCase()+page.slice(1);
+  $('heading').textContent = page[0].toUpperCase()+page.slice(1);
   document.querySelectorAll('nav a').forEach(a => {
     if (a.hash === '#'+page) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');

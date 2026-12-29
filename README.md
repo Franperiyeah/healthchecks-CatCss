@@ -26,7 +26,8 @@ Keep real credentials out of this static site. This project is not affiliated wi
 Switch between Overview, Checks, Incidents and Activity. The project selector scopes every view.
 Status cards and search narrow the job list. The chart shows illustrative durations in seconds for the selected job.
 Red dots indicate failed runs. Select Simulate failure to change the latest result of a healthy job within the current project.
-End simulation restores the original fixture. Reloading clears the simulation. Only the theme preference is stored locally.
+Recover check adds a successful retry and keeps the failed run in the history. Reset demo restores the original data.
+The overview separates open failures from late checks within grace. Sort checks by priority, name, last ping or lowest success. Reloading clears the simulation. Only the theme preference is stored locally.
 
 ## Inspect a run
 

@@ -9,67 +9,65 @@
   <script defer src="pulse.js"></script>
 </head>
 <body>
-<div class="cat-dashboard">
-  <aside>
-    <div class="brand cat-cluster"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#59ba58"/><path d="M7 14l5 5 9-10" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Healthchecks.io</div>
-    <button id="quick" data-icon="search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">Search <kbd>Ctrl K</kbd></button>
-    <small>Monitor</small>
-    <nav class="cat-sidebar" aria-label="Monitor">
-      <a href="#overview" data-icon="grid">Overview</a>
-      <a href="#checks" data-icon="pulse">Checks</a>
-      <a href="#incidents" data-icon="alert">Incidents <b id="count"></b></a>
-      <a href="#activity" data-icon="clock">Activity</a>
-    </nav>
-    <div class="bottom">
-      <button class="cat-btn" id="theme" data-icon="sun">Light mode</button>
-      <a href="https://catcss.org/">Built with <strong>CatCSS ↗</strong></a>
-    </div>
-  </aside>
-  <div>
-    <header class="cat-page-header">
-      <div class="cat-cluster">Pulse concept <span>/</span> <span id="crumb"></span></div>
-      <div class="cat-cluster"><small class="demo">Demo data</small><button id="simulate" data-icon="play">Simulate failure</button></div>
-    </header>
-    <main>
-      <div class="cat-page-header">
-        <h1 id="heading">Overview</h1>
+<header>
+  <div class="cat-container">
+    <div class="cat-page-header top">
+      <div class="cat-cluster">
+        <div class="brand cat-cluster"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#59ba58"/><path d="M7 14l5 5 9-10" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Healthchecks.io</div>
+        <span class="slash">/</span>
         <select id="project" aria-label="Project"><option>All projects</option><option>Production</option><option>Infrastructure</option><option>Analytics</option></select>
       </div>
-      <p role="status" id="notice"></p>
+      <div class="cat-cluster">
+        <button id="quick" data-icon="search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" aria-label="Search">Search <kbd>Ctrl K</kbd></button>
+        <button class="cat-btn" id="theme" data-icon="sun">Light mode</button>
+      </div>
+    </div>
+    <nav class="cat-cluster" aria-label="Monitor">
+      <a href="#overview">Overview</a>
+      <a href="#checks">Checks</a>
+      <a href="#incidents">Incidents <b id="count"></b></a>
+      <a href="#activity">Activity</a>
+    </nav>
+  </div>
+</header>
+<main class="cat-container">
+    <div class="cat-page-header headline">
+      <div class="cat-cluster"><h1 id="heading">Overview</h1><small class="demo">Demo data</small></div>
+      <div class="cat-cluster"><button id="restart" hidden>Reset demo</button><button id="simulate" data-icon="play">Simulate failure</button></div>
+    </div>
+    <p role="status" id="notice"></p>
       <div id="summary" class="cat-stats" role="group" aria-label="Filter checks by status"></div>
       <div class="cat-grid" id="overview">
         <section class="cat-card chart">
-          <div class="cat-page-header"><h2 data-icon="pulse">Run duration</h2><select id="series" aria-label="Chart check"></select></div>
+          <div class="cat-page-header"><h2>Run duration</h2><select id="series" aria-label="Chart check"></select></div>
           <div class="cat-page-header chart-tools">
             <div><strong id="average"></strong> <small>average</small></div>
             <div id="period" role="group" aria-label="Recent runs">
               <button data-size="12">12</button><button data-size="24">24</button><button data-size="36" aria-pressed="true">36 runs</button>
             </div>
           </div>
-          <div id="plot" role="slider" tabindex="0" aria-label="Run history. Use arrows to explore, Enter for details" aria-valuemin="1"></div>
+          <div class="graph"><div class="scale" aria-hidden="true"><span>60s</span><span>40s</span><span>20s</span><span>0s</span></div><div id="plot" role="slider" tabindex="0" aria-label="Run history. Use arrows to explore, Enter for details" aria-valuemin="1"></div></div>
           <div class="cat-page-header"><small id="start"></small><small class="key">Failed run</small><small>Latest run</small></div>
         </section>
         <section class="cat-card incidents">
-          <div class="cat-page-header"><h2 data-icon="alert">Open incidents</h2><a href="#incidents">View all ↗</a></div>
-          <div id="alerts"></div>
+          <div class="cat-page-header"><h2>Needs attention</h2><a href="#incidents">View all ↗</a></div>
+          <div id="alerts"></div><div id="late"></div>
         </section>
       </div>
       <section id="checks">
         <div class="cat-page-header">
-          <h2 data-icon="grid">My checks <small id="total" aria-live="polite"></small></h2>
-          <input type="search" id="query" aria-label="Search checks" placeholder="Search checks…">
+          <h2>My checks <small id="total" aria-live="polite"></small></h2>
+          <div class="cat-cluster filters"><input type="search" id="query" aria-label="Search checks" placeholder="Search checks…"><select id="sort" aria-label="Sort checks"><option>Priority</option><option>Name</option><option>Last ping</option><option>Lowest success</option></select></div>
         </div>
         <div class="cat-card" id="list">
-          <div class="line labels" aria-hidden="true"><span>Check</span><span>Status</span><span>Last 36 runs</span><span>Success</span><span>Last ping<br>Duration</span></div>
+          <div class="line labels" aria-hidden="true"><span>Check</span><span>Status</span><span>Last 36 runs</span><span>Success</span><span>Last ping</span></div>
           <div id="rows"></div>
         </div>
         <div class="cat-page-header legend"><span>Oldest → newest · Select a check to inspect runs</span><button id="reset">Reset filters</button></div>
       </section>
       <section id="feed" class="cat-card"></section>
-      <footer>Pulse · Independent Healthchecks.io concept · Simulated data</footer>
-    </main>
-  </div>
-</div>
+      <footer class="cat-page-header"><span>Pulse · Independent Healthchecks.io concept</span><a href="https://catcss.org/">Built with CatCSS ↗</a></footer>
+</main>
 <dialog aria-labelledby="title">
   <div class="cat-page-header"><h2 id="title"></h2><form method="dialog"><button class="cat-btn">Close</button></form></div>
   <p id="subtitle"></p>
